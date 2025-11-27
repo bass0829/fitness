@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>居家健身 Homework</title>
+  <meta name="description" content="居家健身 Homework - 可打卡、選擇時長、依難度/強度過濾與播放音樂" />
+  <style>
+    :root {
+      --bg-warm: #fffaf5;
+      --bg-cool: #071127;
+      --card-light: #ffffff;
+      --card-dark: #0f1724;
+      --text-light: #0f1724;
+      --text-dark: #e6eef8;
+      --muted-light: #6b7280;
+      --muted-dark: #9aa6b2;
+      --accent: #0ea5a4;
+      --accent-2: #2563eb;
+    }
+    [data-theme="light"]{
+      background: var(--bg-warm);
+      color: var(--text-light);
+    }
+    [data-theme="dark"]{
+      background: var(--bg-cool);
+      color: var(--text-dark);
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin:0;
+      font-family: Inter, "Noto Sans TC", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      min-height:100vh;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:28px;
+      transition: background 240ms ease, color 240ms ease;
+    }
+
+    .container{ width:100%; max-width:1100px; }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{ width:56px; height:56px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:20px; }
+    h1{ margin:0; font-size:20px; }
+
+    .controls{ display:flex; gap:8px; align-items:center; }
+    .btn{ background:transparent; border:1px solid rgba(0,0,0,0.08); padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; }
+    [data-theme="dark"] .btn{ border:1px solid rgba(255,255,255,0.08); color:var(--text-dark); }
+    .btn.primary{ background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; border:0; }
+
+    main{ display:grid; grid-template-columns:1fr 380px; gap:18px; align-items:start; }
+    .card{ padding:14px; border-radius:14px; background:rgba(255,255,255,0.6); border:1px solid rgba(0,0,0,0.04); backdrop-filter: blur(4px); }
+    [data-theme="dark"] .card{ background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); }
+
+    .filters{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+    .chip{ padding:8px 10px; border-radius:999px; background:transparent; border:1px solid rgba(0,0,0,0.5); cursor:pointer; font-weight:600; }
+    [data-theme="dark"] .chip{ border:1px dashed rgba(255,255,255,0.5); color:#fff }
+    .chip.active{ background: rgba(0,0,0,0.06); border-style:solid; }
+
+    .plans{ display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+    .plan{ display:flex; gap:12px; align-items:center; padding:10px; border-radius:12px; border:1px solid rgba(0,0,0,0.04); }
+    [data-theme="dark"] .plan{ border:1px solid rgba(255,255,255,0.04); }
+    .plan img{ width:86px; height:66px; object-fit:cover; border-radius:8px; flex-shrink:0; }
+
+    .meta .title{ font-weight:700; }
+    .meta .sub{ font-size:13px; color: var(--muted-light); margin-top:6px; }
+
+    .checkin{ display:flex; flex-direction:column; gap:10px; }
+    .checkin .big{ font-size:34px; font-weight:700; }
+    .checkin .small{ color:var(--muted-light); }
+
+    footer{ margin-top:18px; color:var(--muted-light); font-size:13px; text-align:center; }
+
+    @media (max-width:920px){
+      main{ grid-template-columns:1fr; }
+      aside{ order:2; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">HW</div>
+        <div>
+          <h1>居家健身 Homework</h1>
+          <div style="font-size:13px; color:var(--muted-light)">快速挑選訓練與打卡</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="themeToggle" class="btn">切換 淺/深色</button>
+        <button id="reset" class="btn">重置打卡</button>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h2 style="margin:0">依照難度 / 強度 選擇課表</h2>
+              <div style="font-size:13px; color:var(--muted-light)">選擇預估時間與器材</div>
+            </div>
+            <div style="font-size:13px; color:var(--muted-light)">每次訓練約 1–1.5 小時可微調</div>
+          </div>
+
+          <div class="filters">
+            <div class="time-options" aria-label="時間選擇">
+              <button class="chip" data-time="15">15 分鐘</button>
+              <button class="chip" data-time="30">30 分鐘</button>
+              <button class="chip" data-time="45">45 分鐘</button>
+              <button class="chip" data-time="60">60 分鐘</button>
+            </div>
+
+            <div class="select" aria-label="難度">
+              <button class="chip" data-diff="easy">簡單</button>
+              <button class="chip" data-diff="medium">中等</button>
+              <button class="chip" data-diff="hard">困難</button>
+            </div>
+
+            <div style="margin-left:auto" aria-label="器材">
+              <label style="font-size:13px; color:var(--muted-light); margin-right:8px">器材</label>
+              <button class="chip" data-eq="body">徒手</button>
+              <button class="chip" data-eq="kb">壺鈴</button>
+              <button class="chip" data-eq="band">彈力帶</button>
+            </div>
+          </div>
+
+          <div id="plans" class="plans" aria-live="polite"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h2 style="margin:0">訓練說明（點擊加入今天課程）</h2>
+          <div id="planDetail" style="margin-top:10px; color:var(--muted-light)"></div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h2 style="margin:0">今日打卡</h2>
+          <div class="checkin" style="margin-top:12px">
+            <div class="big" id="todayDate"></div>
+            <div class="small" id="checkinStatus">尚未打卡</div>
+            <div style="display:flex; gap:8px">
+              <button id="checkinBtn" class="btn primary">我要打卡</button>
+              <button id="addToCalendar" class="btn">加入日曆（匯出）</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h2 style="margin:0">快速操作</h2>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px">
+            <button id="applySelected" class="btn primary">套用選擇的課表到今天</button>
+            <button id="viewHistory" class="btn">檢視打卡紀錄</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>居家健身 Homework</footer>
+  </div>
+
+<script>
+  /* --------------------------------------------
+     資料：六種範例課表
+     我改用 DOM 建構方式（不使用大型反引號 template literal），
+     可以避免之前因字元衝突導致的語法錯誤。
+     --------------------------------------------*/
+  const PLANS = [
+    {
+      id: 'plan01',
+      title: '全身啟動 30 分鐘',
+      parts: '全身 / 核心',
+      time: 30,
+      diff: 'easy',
+      eq: ['body','band'],
+      intensity: '低',
+    },
+    {
+      id: 'plan02',
+      title: '下半身力量 45 分鐘',
+      parts: '腿 / 臀 / 核心',
+      time: 45,
+      diff: 'medium',
+      eq: ['kb','body'],
+      intensity: '中等',
+    },
+    {
+      id: 'plan03',
+      title: 'HIIT 60 分鐘',
+      parts: '全身 / 心肺 / 核心',
+      time: 60,
+      diff: 'hard',
+      eq: ['body','kb','band'],
+      intensity: '高',
+    },
+    {
+      id: 'plan04',
+      title: '全身啟動 15 分鐘',
+      parts: '全身 / 核心',
+      time: 15,
+      diff: 'easy',
+      eq: ['body','band'],
+      intensity: '低',
+    },
+    {
+      id: 'plan05',
+      title: '上半身力量 60 分鐘',
+      parts: '腿 / 臀 / 核心',
+      time: 60,
+      diff: 'hard',
+      eq: ['kb','body'],
+      intensity: '高',
+    },
+    {
+      id: 'plan06',
+      title: 'HIIT 30 分鐘',
+      parts: '全身 / 心肺 / 核心',
+      time: 30,
+      diff: 'easy',
+      eq: ['body','kb','band'],
+      intensity: '低',
+    }
+  ];
+
+  // DOM 元件
+  const plansEl = document.getElementById('plans');
+  const planDetail = document.getElementById('planDetail');
+  const todayDate = document.getElementById('todayDate');
+  const checkinStatus = document.getElementById('checkinStatus');
+  const checkinBtn = document.getElementById('checkinBtn');
+  const resetBtn = document.getElementById('reset');
+  const themeToggle = document.getElementById('themeToggle');
+  const openPlay = document.getElementById('openPlay');
+  const music = document.getElementById('music');
+  const applySelected = document.getElementById('applySelected');
+  const viewHistory = document.getElementById('viewHistory');
+  const addToCalendar = document.getElementById('addToCalendar');
+
+  let selectedFilters = { time: null, diff: null, eq: [] };
+  let selectedPlanId = null;
+
+  function fmtDate(d = new Date()){
+    return d.toLocaleDateString('zh-TW', { year:'numeric', month:'2-digit', day:'2-digit' });
+  }
+  function todayKey(){ return 'hw_checkin_' + fmtDate(); }
+
+  // 以 DOM 建構計畫清單（避免使用多行 template literal）
+  function renderPlans(){
+    plansEl.innerHTML = '';
+    const filtered = PLANS.filter(p => {
+      if (selectedFilters.time && p.time !== Number(selectedFilters.time)) return false;
+      if (selectedFilters.diff && p.diff !== selectedFilters.diff) return false;
+      if (selectedFilters.eq && selectedFilters.eq.length > 0) {
+        if (!selectedFilters.eq.some(e => p.eq.includes(e))) return false;
+      }
+      return true;
+    });
+    const list = filtered.length ? filtered : PLANS;
+
+    list.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'plan';
+      // meta
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.style.flex = '1';
+      const title = document.createElement('div');
+      title.className = 'title';
+      title.textContent = p.title;
+      const sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = `${p.parts} · ${p.time} 分鐘 · 難度：${p.diff}`;
+      const tags = document.createElement('div');
+      tags.style.marginTop = '8px';
+      tags.innerHTML = `<span style="font-size:12px">強度：${p.intensity}</span> &nbsp; <span style="font-size:12px">器材：${p.eq.join('、')}</span>`;
+      meta.appendChild(title); meta.appendChild(sub); meta.appendChild(tags);
+      el.appendChild(meta);
+      // actions
+      const act = document.createElement('div');
+      act.style.display = 'flex';
+      act.style.flexDirection = 'column';
+      act.style.gap = '8px';
+      const viewBtn = document.createElement('button');
+      viewBtn.className = 'btn';
+      viewBtn.textContent = '查看';
+      viewBtn.dataset.id = p.id;
+      const addBtn = document.createElement('button');
+      addBtn.className = 'btn primary';
+      addBtn.textContent = '加入';
+      addBtn.dataset.add = p.id;
+      act.appendChild(viewBtn); act.appendChild(addBtn);
+      el.appendChild(act);
+      plansEl.appendChild(el);
+    });
+
+    // attach handlers
+    plansEl.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', e => showPlanDetail(e.target.dataset.id)));
+    plansEl.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', e => addPlanToToday(e.target.dataset.add)));
+  }
+
+  function showPlanDetail(id){
+    const p = PLANS.find(x => x.id === id);
+    if (!p) return;
+    selectedPlanId = id;
+    planDetail.innerHTML = '';
+    const t = document.createElement('div'); t.style.fontWeight='700'; t.textContent = p.title; planDetail.appendChild(t);
+    const s = document.createElement('div'); s.style.marginTop='6px'; s.style.color='var(--muted-light)'; s.textContent = `${p.parts} · ${p.time} 分鐘 · 難度：${p.diff} · 強度：${p.intensity}`; planDetail.appendChild(s);
+
+    const movesWrap = document.createElement('div'); movesWrap.style.marginTop='10px'; movesWrap.style.display='flex'; movesWrap.style.gap='8px'; movesWrap.style.flexWrap='wrap';
+    p.moves.forEach(m => {
+      const mWrap = document.createElement('div'); mWrap.style.display='flex'; mWrap.style.gap='6px'; mWrap.style.alignItems='center';
+      const mi = document.createElement('img'); mi.src = m.img; mi.alt = m.name; mi.style.width='60px'; mi.style.height='60px'; mi.style.objectFit='cover'; mi.style.borderRadius='6px';
+      const mName = document.createElement('div'); mName.style.fontSize='14px'; mName.textContent = m.name;
+      mWrap.appendChild(mi); mWrap.appendChild(mName); movesWrap.appendChild(mWrap);
+    });
+    planDetail.appendChild(movesWrap);
+  }
+
+  function addPlanToToday(id){
+    const key = todayKey();
+    const now = new Date().toISOString();
+    const p = PLANS.find(x => x.id === id);
+    if (!p) return alert('找不到指定的課表');
+    localStorage.setItem(key, JSON.stringify({ id, addedAt: now, title: p.title }));
+    updateCheckinUI();
+    alert('已將「' + p.title + '」加入今天並記錄為打卡。');
+  }
+
+  function updateCheckinUI(){
+    todayDate.textContent = fmtDate();
+    const key = todayKey();
+    const raw = localStorage.getItem(key);
+    if (raw){
+      const obj = JSON.parse(raw);
+      checkinStatus.textContent = '已打卡：' + (obj.title || '(自動)') + '，時間：' + new Date(obj.addedAt).toLocaleTimeString();
+      checkinBtn.textContent = '已打卡'; checkinBtn.disabled = true; checkinBtn.classList.remove('primary');
+    } else {
+      checkinStatus.textContent = '尚未打卡';
+      checkinBtn.textContent = '我要打卡'; checkinBtn.disabled = false; checkinBtn.classList.add('primary');
+    }
+  }
+
+  checkinBtn.addEventListener('click', () => { addPlanToToday(PLANS[0].id); });
+  resetBtn && resetBtn.addEventListener('click', () => {
+    if (confirm('確定要重置今天的打卡紀錄嗎？')){ localStorage.removeItem(todayKey()); updateCheckinUI(); }
+  });
+
+  // theme
+  themeToggle.addEventListener('click', () => {
+    const body = document.body;
+    const isDark = body.getAttribute('data-theme') === 'dark';
+    body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  });
+
+  // add to calendar (simple ics export)
+  addToCalendar && addToCalendar.addEventListener('click', () => {
+    const key = todayKey(); const raw = localStorage.getItem(key);
+    if (!raw){ alert('請先把課表加入今天 (打卡) 才能匯出日曆。'); return; }
+    const p = JSON.parse(raw);
+    const start = new Date(); start.setSeconds(0,0);
+    const end = new Date(start.getTime() + (30*60000));
+    const ics = 'BEGIN:VCALENDAR\\nVERSION:2.0\\nBEGIN:VEVENT\\nSUMMARY:' + p.title + '\\nDTSTART:' + toICal(start) + '\\nDTEND:' + toICal(end) + '\\nEND:VEVENT\\nEND:VCALENDAR';
+    const blob = new Blob([ics], { type: 'text/calendar' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'workout.ics'; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  function toICal(d){ return d.toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z'; }
+
+  // view history
+  viewHistory && viewHistory.addEventListener('click', () => {
+    const keys = Object.keys(localStorage).filter(k=>k.startsWith('hw_checkin_')).sort().reverse();
+    if (keys.length === 0){ alert('尚無打卡紀錄。'); return; }
+    const list = keys.slice(0,10).map(k => { const v = JSON.parse(localStorage.getItem(k)); return k.replace('hw_checkin_','') + ' - ' + (v.title || '(無標題)') + ' @ ' + new Date(v.addedAt).toLocaleTimeString(); }).join('\\n');
+    alert('最近打卡：\\n' + list);
+  });
+
+  // filter chips behavior
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const t = chip.getAttribute('data-time'); const d = chip.getAttribute('data-diff'); const e = chip.getAttribute('data-eq');
+      if (t !== null) {
+        document.querySelectorAll('.chip[data-time]').forEach(c => c.classList.remove('active'));
+        if (selectedFilters.time === t) selectedFilters.time = null; else selectedFilters.time = t;
+      }
+      if (d !== null) {
+        document.querySelectorAll('.chip[data-diff]').forEach(c => c.classList.remove('active'));
+        if (selectedFilters.diff === d) selectedFilters.diff = null; else selectedFilters.diff = d;
+      }
+      if (e !== null) {
+        if (selectedFilters.eq.includes(e)) selectedFilters.eq = selectedFilters.eq.filter(x => x !== e); else selectedFilters.eq.push(e);
+      }
+      // toggle visual active state
+      if (chip.classList.contains('active')) chip.classList.remove('active'); else chip.classList.add('active');
+      renderPlans();
+    });
+  });
+
+  // init
+  renderPlans(); updateCheckinUI(); showPlanDetail(PLANS[0].id);
+</script>
+</body>
+</html>
